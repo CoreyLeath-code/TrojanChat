@@ -18,11 +18,18 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app
 
-# The runtime executes Uvicorn from /opt/venv and does not install packages.
-# Remove the base image's package-management tooling and bundled installer
-# payloads so they cannot ship vulnerable vendored dependencies.
+# Refresh Debian security packages in the final image, even when the base tag
+# still contains older package revisions (PAM, zstd and zlib).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libpam-modules libpam-modules-bin libpam-runtime libpam0g \
+        libzstd1 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+# The runtime executes Uvicorn from /opt/venv and does not install Python packages.
+# Remove base-image installer tooling and bundled payloads.
 RUN python -m pip uninstall --yes pip setuptools wheel \
-    && rm -rf /usr/local/lib/python3.14/ensurepip \
+    && python -c "import pathlib, shutil, sysconfig; shutil.rmtree(pathlib.Path(sysconfig.get_path('stdlib')) / 'ensurepip', ignore_errors=True)" \
     && useradd --create-home --uid 10001 appuser
 WORKDIR /app
 
