@@ -1,2 +1,2 @@
 # Optional hosted semantic-search backend.
-pinecone>=10.3.0
+pinecone>=11.0.0
